@@ -1,0 +1,188 @@
+<div class="flow-list-container">
+  <mat-card class="header-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>list</mat-icon>
+        Flow Requests
+      </mat-card-title>
+      <mat-card-subtitle>Manage and execute your API flow requests</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-actions align="end" class="header-actions">
+      <button mat-raised-button color="primary" (click)="createFlow()">
+        <mat-icon>add</mat-icon>
+        Create New Flow
+      </button>
+      <button mat-button (click)="refreshFlows()">
+        <mat-icon>refresh</mat-icon>
+        Refresh
+      </button>
+    </mat-card-actions>
+  </mat-card>
+
+  <mat-card class="filters-section">
+    <mat-card-content>
+      <div class="filter-row">
+        <mat-form-field appearance="outline" class="search-field">
+          <mat-label>Search flows</mat-label>
+          <input 
+            matInput 
+            [(ngModel)]="searchTerm" 
+            (input)="onSearchChange()"
+            placeholder="Search by name, description, or tags...">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Status</mat-label>
+          <mat-select [(ngModel)]="statusFilter" (selectionChange)="onStatusFilterChange()">
+            <mat-option value="">All Status</mat-option>
+            <mat-option value="ACTIVE">Active</mat-option>
+            <mat-option value="DRAFT">Draft</mat-option>
+            <mat-option value="INACTIVE">Inactive</mat-option>
+            <mat-option value="ARCHIVED">Archived</mat-option>
+          </mat-select>
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Sort by</mat-label>
+          <mat-select [(ngModel)]="sortBy" (selectionChange)="onSortChange()">
+            <mat-option value="name">Name</mat-option>
+            <mat-option value="status">Status</mat-option>
+            <mat-option value="createdAt">Created Date</mat-option>
+            <mat-option value="steps">Steps Count</mat-option>
+          </mat-select>
+        </mat-form-field>
+        
+        <button 
+          mat-icon-button 
+          (click)="toggleSortDirection()" 
+          matTooltip="Toggle sort direction">
+          <mat-icon>{{ sortDirection === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <div class="loading-container" *ngIf="isLoading">
+    <mat-card class="loading-card">
+      <mat-card-content>
+        <mat-spinner diameter="50"></mat-spinner>
+        <p>Loading flows...</p>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <div class="flows-grid" *ngIf="!isLoading">
+    <div *ngIf="filteredFlows.length === 0" class="empty-state">
+      <mat-card class="empty-card">
+        <mat-card-content>
+          <mat-icon class="empty-icon">description</mat-icon>
+          <h3>No flows found</h3>
+          <p *ngIf="searchTerm || statusFilter">Try adjusting your search criteria or filters.</p>
+          <p *ngIf="!searchTerm && !statusFilter">Get started by creating your first flow request.</p>
+          <button mat-raised-button color="primary" (click)="createFlow()">
+            Create Your First Flow
+          </button>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <mat-card *ngFor="let flow of filteredFlows" class="flow-card">
+      <mat-card-header>
+        <mat-card-title>{{ flow.name }}</mat-card-title>
+        <mat-card-subtitle>
+          <mat-chip [color]="getStatusColor(flow.status)" selected>
+            {{ flow.status }}
+          </mat-chip>
+        </mat-card-subtitle>
+        <mat-card-actions>
+          <button mat-icon-button (click)="editFlow(flow)" matTooltip="Edit">
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button mat-icon-button (click)="duplicateFlow(flow)" matTooltip="Duplicate">
+            <mat-icon>content_copy</mat-icon>
+          </button>
+          <button 
+            mat-icon-button 
+            color="primary"
+            (click)="executeFlow(flow)" 
+            matTooltip="Execute" 
+            [disabled]="flow.status !== FlowStatus.ACTIVE">
+            <mat-icon>play_arrow</mat-icon>
+          </button>
+          <button mat-icon-button color="warn" (click)="deleteFlow(flow)" matTooltip="Delete">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </mat-card-actions>
+      </mat-card-header>
+
+      <mat-card-content>
+        <p class="flow-description">{{ flow.description }}</p>
+        
+        <div class="flow-details">
+          <div class="detail-row">
+            <mat-icon class="detail-icon">list</mat-icon>
+            <span class="detail-label">Steps:</span>
+            <mat-chip>{{ flow.steps.length }}</mat-chip>
+          </div>
+          <div class="detail-row" *ngIf="flow.createdAt">
+            <mat-icon class="detail-icon">schedule</mat-icon>
+            <span class="detail-label">Created:</span>
+            <span class="detail-value">{{ formatDate(flow.createdAt) }}</span>
+          </div>
+          <div class="detail-row" *ngIf="flow.version">
+            <mat-icon class="detail-icon">label</mat-icon>
+            <span class="detail-label">Version:</span>
+            <span class="detail-value">{{ flow.version }}</span>
+          </div>
+        </div>
+
+        <div class="flow-tags" *ngIf="flow.tags.length > 0">
+          <mat-chip-listbox>
+            <mat-chip *ngFor="let tag of flow.tags">{{ tag }}</mat-chip>
+          </mat-chip-listbox>
+        </div>
+
+        <mat-expansion-panel class="steps-preview">
+          <mat-expansion-panel-header>
+            <mat-panel-title>
+              <mat-icon>playlist_play</mat-icon>
+              Steps Preview ({{ flow.steps.length }})
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+          
+          <div class="steps-list">
+            <div *ngFor="let step of flow.steps; let i = index" class="step-preview">
+              <mat-chip class="step-number">{{ i + 1 }}</mat-chip>
+              <mat-chip [color]="getMethodColor(step.httpMethod)" selected class="step-method">
+                {{ step.httpMethod }}
+              </mat-chip>
+              <span class="step-name">{{ step.name }}</span>
+            </div>
+          </div>
+        </mat-expansion-panel>
+      </mat-card-content>
+
+      <mat-card-actions align="end">
+        <span class="last-updated" *ngIf="flow.updatedAt">
+          Last updated: {{ formatDate(flow.updatedAt) }}
+        </span>
+        <div class="spacer"></div>
+        <button mat-raised-button color="primary" (click)="editFlow(flow)">
+          <mat-icon>open_in_new</mat-icon>
+          Open Flow
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+
+  <mat-card class="summary-card" *ngIf="!isLoading">
+    <mat-card-content>
+      <p class="flows-summary">
+        <mat-icon>info</mat-icon>
+        Showing {{ filteredFlows.length }} of {{ flows.length }} flows
+        <span *ngIf="searchTerm || statusFilter"> (filtered)</span>
+      </p>
+    </mat-card-content>
+  </mat-card>
+</div>

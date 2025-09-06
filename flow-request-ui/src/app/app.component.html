@@ -1,0 +1,25 @@
+<div class="app-container">
+  <mat-toolbar color="primary" class="app-toolbar">
+    <mat-icon class="app-icon">api</mat-icon>
+    <span class="app-title">{{ title }}</span>
+    <span class="spacer"></span>
+    <nav class="nav-links">
+      <a mat-button routerLink="/dashboard" routerLinkActive="active">
+        <mat-icon>dashboard</mat-icon>
+        Dashboard
+      </a>
+      <a mat-button routerLink="/flows" routerLinkActive="active">
+        <mat-icon>list</mat-icon>
+        Flows
+      </a>
+      <a mat-raised-button color="accent" routerLink="/create-flow" routerLinkActive="active">
+        <mat-icon>add</mat-icon>
+        Create Flow
+      </a>
+    </nav>
+  </mat-toolbar>
+
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+</div>
