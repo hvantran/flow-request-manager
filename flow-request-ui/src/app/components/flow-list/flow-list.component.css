@@ -1,9 +1,94 @@
 .flow-list-container {
+  margin: 0;
+  padding: 0;
+  background-color: #fafafa;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.flow-list-navbar {
+  background-color: var(--color-bg-primary);
+  border-bottom: 1px solid var(--color-border-primary);
+  padding: 12px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.breadcrumb-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.breadcrumb-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  padding: 6px 8px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.breadcrumb-item:hover {
+  color: var(--color-primary);
+  background-color: var(--color-bg-hover);
+}
+
+.breadcrumb-item.current {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+  cursor: default;
+}
+
+.breadcrumb-item mat-icon {
+  font-size: 1.2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.breadcrumb-separator {
+  color: var(--color-text-disabled);
+  font-size: 1rem;
+  width: 1rem;
+  height: 1rem;
+}
+
+.navbar-actions {
+  display: flex;
+  align-items: center;
+}
+
+.refresh-btn {
+  color: var(--color-text-secondary);
+  transition: all 0.2s ease;
+}
+
+.refresh-btn:hover {
+  color: var(--color-primary);
+  background-color: var(--color-bg-hover);
+}
+
+.refresh-btn mat-icon {
+  transition: transform 0.3s ease;
+}
+
+.refresh-btn:active mat-icon {
+  transform: rotate(180deg);
+}
+
+.flow-content {
   max-width: 1400px;
   margin: 0 auto;
   padding: 24px;
-  background-color: #fafafa;
-  min-height: 100vh;
 }
 
 .header-card {
@@ -268,6 +353,21 @@
 /* Responsive Design */
 @media (max-width: 768px) {
   .flow-list-container {
+    padding: 0;
+  }
+  
+  .flow-list-navbar {
+    padding: 8px 16px;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  
+  .navbar-actions {
+    align-self: flex-end;
+  }
+  
+  .flow-content {
     padding: 16px;
   }
   

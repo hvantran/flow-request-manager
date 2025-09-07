@@ -175,4 +175,8 @@ export class DashboardComponent implements OnInit {
   refreshDashboard(): void {
     this.loadDashboardData();
   }
+
+  getLastUpdatedTime(): string {
+    return new Date().toLocaleTimeString();
+  }
 }

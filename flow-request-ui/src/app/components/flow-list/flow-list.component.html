@@ -1,25 +1,26 @@
 <div class="flow-list-container">
-  <mat-card class="header-card">
-    <mat-card-header>
-      <mat-card-title>
-        <mat-icon>list</mat-icon>
-        Flow Requests
-      </mat-card-title>
-      <mat-card-subtitle>Manage and execute your API flow requests</mat-card-subtitle>
-    </mat-card-header>
-    <mat-card-actions align="end" class="header-actions">
-      <button mat-raised-button color="primary" (click)="createFlow()">
-        <mat-icon>add</mat-icon>
-        Create New Flow
-      </button>
-      <button mat-button (click)="refreshFlows()">
+  <!-- Breadcrumb Navigation Bar -->
+  <nav class="flow-list-navbar">
+    <div class="breadcrumb-nav">
+      <a class="breadcrumb-item" routerLink="/">
+        <mat-icon>home</mat-icon>
+        <span>Home</span>
+      </a>
+      <mat-icon class="breadcrumb-separator">chevron_right</mat-icon>
+      <span class="breadcrumb-item current">Flows</span>
+    </div>
+    <div class="navbar-actions">
+      <button mat-icon-button 
+              (click)="refreshFlows()" 
+              matTooltip="Refresh flows"
+              class="refresh-btn">
         <mat-icon>refresh</mat-icon>
-        Refresh
       </button>
-    </mat-card-actions>
-  </mat-card>
+    </div>
+  </nav>
 
-  <mat-card class="filters-section">
+  <div class="flow-content">
+    <mat-card class="filters-section">
     <mat-card-content>
       <div class="filter-row">
         <mat-form-field appearance="outline" class="search-field">
@@ -185,4 +186,5 @@
       </p>
     </mat-card-content>
   </mat-card>
+  </div>
 </div>

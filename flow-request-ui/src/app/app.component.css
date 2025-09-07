@@ -2,22 +2,28 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  font-family: var(--font-family-primary);
 }
 
 .app-toolbar {
   position: sticky;
   top: 0;
   z-index: 1000;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: var(--shadow-md);
+  background-color: var(--color-primary) !important;
+  color: var(--color-text-inverse) !important;
+  transition: all 0.3s ease;
 }
 
 .app-icon {
-  margin-right: 8px;
+  margin-right: var(--spacing-2);
+  font-size: 1.5rem;
 }
 
 .app-title {
-  font-size: 1.25rem;
-  font-weight: 500;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.025em;
 }
 
 .spacer {
@@ -26,38 +32,76 @@
 
 .nav-links {
   display: flex;
-  gap: 8px;
+  gap: var(--spacing-2);
   align-items: center;
 }
 
 .nav-links a {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spacing-1);
   text-decoration: none;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-lg);
+  transition: all 0.3s ease;
+  font-weight: var(--font-weight-medium);
+}
+
+.nav-links a:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  transform: translateY(-1px);
 }
 
 .nav-links a.active {
-  background-color: rgba(255,255,255,0.1);
+  background-color: rgba(255, 255, 255, 0.15);
+  font-weight: var(--font-weight-semibold);
+}
+
+.theme-toggle {
+  margin-left: var(--spacing-3);
+  color: var(--color-text-inverse) !important;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  transition: all 0.3s ease;
+}
+
+.theme-toggle:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  transform: rotate(180deg) scale(1.05);
 }
 
 .main-content {
   flex: 1;
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--color-bg-secondary);
+  transition: background-color 0.3s ease;
 }
 
 /* Responsive Design */
 @media (max-width: 768px) {
   .nav-links {
-    flex-direction: column;
-    gap: 4px;
+    gap: var(--spacing-1);
+  }
+  
+  .nav-links a span {
+    display: none;
   }
   
   .app-toolbar {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 8px 16px;
+    padding: var(--spacing-2) var(--spacing-4);
+  }
+  
+  .app-title {
+    font-size: var(--font-size-base);
+  }
+}
+
+@media (max-width: 480px) {
+  .theme-toggle {
+    width: 36px;
+    height: 36px;
+    margin-left: var(--spacing-2);
   }
   
   .spacer {

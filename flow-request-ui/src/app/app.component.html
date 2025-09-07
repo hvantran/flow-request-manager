@@ -16,6 +16,13 @@
         <mat-icon>add</mat-icon>
         Create Flow
       </a>
+      <button mat-icon-button 
+              (click)="toggleTheme()" 
+              class="theme-toggle"
+              [attr.aria-label]="'Switch to ' + (isDarkTheme() ? 'light' : 'dark') + ' theme'"
+              matTooltip="{{ isDarkTheme() ? 'Switch to light theme' : 'Switch to dark theme' }}">
+        <mat-icon>{{ isDarkTheme() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
     </nav>
   </mat-toolbar>
 
