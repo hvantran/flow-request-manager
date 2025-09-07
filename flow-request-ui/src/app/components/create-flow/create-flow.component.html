@@ -1,431 +1,327 @@
+<!-- Clean Create Flow Interface -->
 <div class="create-flow-container">
-  <mat-card class="header-card">
-    <mat-card-header>
-      <mat-card-title>
-        <mat-icon>add_circle</mat-icon>
-        Create New Flow Request
-      </mat-card-title>
-      <mat-card-subtitle>Define a sequence of API requests to create a comprehensive flow</mat-card-subtitle>
-    </mat-card-header>
-  </mat-card>
+  <div class="header-section">
+    <h1>{{ isEditing ? 'Edit Flow' : 'Create New Flow' }}</h1>
+    <p>Build and configure your API workflow step by step</p>
+  </div>
 
-  <form [formGroup]="flowForm" class="flow-form">
-    <!-- Basic Information Section -->
-    <mat-card class="form-section">
-      <mat-card-header>
-        <mat-card-title>
-          <mat-icon>info</mat-icon>
-          Basic Information
-        </mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <div class="form-row">
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Flow Name</mat-label>
-            <input 
-              matInput 
-              formControlName="name" 
-              placeholder="Enter flow name"
-              required>
-            <mat-icon matSuffix>title</mat-icon>
-            <mat-error *ngIf="flowForm.get('name')?.hasError('required')">
-              Flow name is required
-            </mat-error>
-            <mat-error *ngIf="flowForm.get('name')?.hasError('minlength')">
-              Flow name must be at least 3 characters
-            </mat-error>
-          </mat-form-field>
-        </div>
-
-        <div class="form-row">
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Description</mat-label>
-            <textarea 
-              matInput 
-              formControlName="description" 
-              placeholder="Describe what this flow does"
-              rows="3"
-              required>
-            </textarea>
-            <mat-icon matSuffix>description</mat-icon>
-            <mat-error *ngIf="flowForm.get('description')?.hasError('required')">
-              Description is required
-            </mat-error>
-          </mat-form-field>
-        </div>
-
-        <div class="form-row">
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Tags (comma-separated)</mat-label>
-            <input 
-              matInput 
-              formControlName="tags" 
-              placeholder="api, integration, test">
-            <mat-icon matSuffix>local_offer</mat-icon>
-          </mat-form-field>
-        </div>
-      </mat-card-content>
-    </mat-card>
-
-    <!-- Validation Errors -->
-    <mat-card *ngIf="validationErrors.length > 0" class="error-card">
-      <mat-card-header>
-        <mat-card-title>
-          <mat-icon color="warn">error</mat-icon>
-          Validation Errors
-        </mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <mat-list>
-          <mat-list-item *ngFor="let error of validationErrors">
-            <mat-icon mat-list-icon color="warn">warning</mat-icon>
-            <div mat-line>{{ error }}</div>
-          </mat-list-item>
-        </mat-list>
-      </mat-card-content>
-    </mat-card>
-
-    <!-- Steps Section -->
-    <mat-card class="form-section">
-      <mat-card-header>
-        <mat-card-title>
-          <mat-icon>playlist_add</mat-icon>
-          Flow Steps
-        </mat-card-title>
-        <mat-card-actions align="end">
-          <button mat-raised-button color="primary" type="button" (click)="addStep()">
-            <mat-icon>add</mat-icon>
-            Add Step
-          </button>
-        </mat-card-actions>
-      </mat-card-header>
-      <mat-card-content>
-        <div formArrayName="steps" class="steps-container">
-          <mat-card *ngFor="let step of steps.controls; let i = index" [formGroupName]="i" class="step-card">
+  <div class="main-content">
+    <form [formGroup]="flowForm" (ngSubmit)="onSubmit()">
+      <mat-stepper orientation="horizontal" [linear]="false">
+        
+        <!-- Step 1: Basic Information -->
+        <mat-step [completed]="isBasicInfoValid()">
+          <ng-template matStepLabel>Basic Info</ng-template>
+          
+          <mat-card>
             <mat-card-header>
-              <mat-card-title>Step {{ i + 1 }}</mat-card-title>
-              <mat-card-actions align="end">
-                <button 
-                  mat-icon-button 
-                  color="warn"
-                  type="button" 
-                  (click)="removeStep(i)"
-                  [disabled]="steps.length === 1"
-                  matTooltip="Remove Step">
-                  <mat-icon>delete</mat-icon>
-                </button>
-              </mat-card-actions>
+              <mat-card-title>Flow Information</mat-card-title>
+              <mat-card-subtitle>Provide basic details about your API flow</mat-card-subtitle>
             </mat-card-header>
-
-            <mat-card-content class="step-content">
-              <div class="form-row">
-                <mat-form-field appearance="outline" class="half-width">
-                  <mat-label>Step Name</mat-label>
-                  <input matInput formControlName="name" placeholder="Step name" required>
-                  <mat-icon matSuffix>label</mat-icon>
+            
+            <mat-card-content>
+              <div class="form-grid">
+                <mat-form-field appearance="outline">
+                  <mat-label>Flow Name</mat-label>
+                  <input matInput formControlName="name" placeholder="Enter a descriptive name">
+                  <mat-error *ngIf="flowForm.get('name')?.hasError('required')">
+                    Name is required
+                  </mat-error>
                 </mat-form-field>
-                <mat-form-field appearance="outline" class="half-width">
-                  <mat-label>HTTP Method</mat-label>
-                  <mat-select formControlName="httpMethod" required>
-                    <mat-option *ngFor="let method of httpMethods" [value]="method">
-                      {{ method }}
-                    </mat-option>
+
+                <mat-form-field appearance="outline">
+                  <mat-label>Status</mat-label>
+                  <mat-select formControlName="status">
+                    <mat-option value="DRAFT">Draft</mat-option>
+                    <mat-option value="ACTIVE">Active</mat-option>
+                    <mat-option value="INACTIVE">Inactive</mat-option>
                   </mat-select>
-                  <mat-icon matSuffix>http</mat-icon>
                 </mat-form-field>
-              </div>
 
-              <div class="form-row">
-                <mat-form-field appearance="outline" class="full-width">
-                  <mat-label>URL</mat-label>
-                  <input 
-                    matInput 
-                    type="url" 
-                    formControlName="url" 
-                    placeholder="https://api.example.com/endpoint"
-                    required>
-                  <mat-icon matSuffix>link</mat-icon>
-                </mat-form-field>
-              </div>
-
-              <div class="form-row">
-                <mat-form-field appearance="outline" class="full-width">
+                <mat-form-field appearance="outline">
                   <mat-label>Description</mat-label>
-                  <textarea 
-                    matInput 
-                    formControlName="description" 
-                    placeholder="What does this step do?"
-                    rows="2">
-                  </textarea>
-                  <mat-icon matSuffix>description</mat-icon>
+                  <textarea matInput formControlName="description" rows="3"></textarea>
                 </mat-form-field>
+
+                <!-- Tags as Chips -->
+                <div class="tags-section">
+                  <mat-label class="tags-label">Tags</mat-label>
+                  <mat-chip-grid #chipList formArrayName="tags" class="tags-chiplist">
+                    <mat-chip-row *ngFor="let tag of tags; let i = index" 
+                                  [removable]="true" 
+                                  (removed)="removeTag(i)">
+                      {{ tag }}
+                      <mat-icon matChipRemove>cancel</mat-icon>
+                    </mat-chip-row>
+                  </mat-chip-grid>
+                  <mat-form-field appearance="outline" class="chip-input">
+                    <mat-label>Add tags</mat-label>
+                    <input matInput 
+                           [matChipInputFor]="chipList"
+                           [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                           (matChipInputTokenEnd)="addTag($event)"
+                           placeholder="Type tag and press Enter" />
+                  </mat-form-field>
+                  <mat-hint>Press Enter or comma to add tags</mat-hint>
+                </div>
+              </div>
+            </mat-card-content>
+
+            <mat-card-actions>
+              <button mat-raised-button color="primary" matStepperNext [disabled]="!isBasicInfoValid()">
+                Next
+              </button>
+            </mat-card-actions>
+          </mat-card>
+        </mat-step>
+
+        <!-- Step 2: API Steps -->
+        <mat-step [completed]="isStepsValid()">
+          <ng-template matStepLabel>API Steps ({{ stepControls.length }})</ng-template>
+          
+          <mat-card>
+            <mat-card-header>
+              <mat-card-title>API Configuration</mat-card-title>
+              <mat-card-subtitle>Define your API endpoints</mat-card-subtitle>
+            </mat-card-header>
+            
+            <mat-card-content>
+              <div *ngIf="stepControls.length === 0" class="empty-state">
+                <p>No API steps yet. Add your first endpoint!</p>
+                <button mat-fab color="primary" (click)="addStep()">
+                  <mat-icon>add</mat-icon>
+                </button>
               </div>
 
-              <!-- Headers Section -->
-              <mat-expansion-panel class="subsection">
-                <mat-expansion-panel-header>
-                  <mat-panel-title>
-                    <mat-icon>code</mat-icon>
-                    Headers
-                  </mat-panel-title>
-                  <mat-panel-description>
-                    HTTP headers for this request
-                  </mat-panel-description>
-                </mat-expansion-panel-header>
-                
-                <div class="expansion-content">
-                  <button mat-raised-button color="accent" type="button" (click)="addHeader(i)" class="add-button">
-                    <mat-icon>add</mat-icon>
-                    Add Header
-                  </button>
-                  
-                  <div formArrayName="headers" class="key-value-list">
-                    <div *ngFor="let header of getHeadersArray(i).controls; let j = index" 
-                         [formGroupName]="j" class="key-value-row">
-                      <mat-form-field appearance="outline" class="key-field">
-                        <mat-label>Header Name</mat-label>
-                        <input matInput formControlName="key" placeholder="Content-Type">
-                      </mat-form-field>
-                      <mat-form-field appearance="outline" class="value-field">
-                        <mat-label>Header Value</mat-label>
-                        <input matInput formControlName="value" placeholder="application/json">
-                      </mat-form-field>
-                      <button 
-                        mat-icon-button 
-                        color="warn"
-                        type="button" 
-                        (click)="removeHeader(i, j)"
-                        matTooltip="Remove Header">
-                        <mat-icon>delete</mat-icon>
-                      </button>
-                    </div>
+              <div *ngFor="let step of stepControls.controls; let i = index" class="step-card">
+                <div class="step-header">
+                  <h4>Step {{ i + 1 }}: {{ getStepName(i) || 'Unnamed Step' }}</h4>
+                  <div class="step-actions">
+                    <button mat-icon-button (click)="removeStep(i)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
                   </div>
                 </div>
-              </mat-expansion-panel>
 
-              <!-- Query Parameters Section -->
-              <mat-expansion-panel class="subsection">
-                <mat-expansion-panel-header>
-                  <mat-panel-title>
-                    <mat-icon>search</mat-icon>
-                    Query Parameters
-                  </mat-panel-title>
-                  <mat-panel-description>
-                    URL query parameters
-                  </mat-panel-description>
-                </mat-expansion-panel-header>
-                
-                <div class="expansion-content">
-                  <button mat-raised-button color="accent" type="button" (click)="addQueryParam(i)" class="add-button">
-                    <mat-icon>add</mat-icon>
-                    Add Parameter
-                  </button>
-                  
-                  <div formArrayName="queryParams" class="key-value-list">
-                    <div *ngFor="let param of getQueryParamsArray(i).controls; let k = index" 
-                         [formGroupName]="k" class="key-value-row">
-                      <mat-form-field appearance="outline" class="key-field">
-                        <mat-label>Parameter Name</mat-label>
-                        <input matInput formControlName="key" placeholder="page">
-                      </mat-form-field>
-                      <mat-form-field appearance="outline" class="value-field">
-                        <mat-label>Parameter Value</mat-label>
-                        <input matInput formControlName="value" placeholder="1">
-                      </mat-form-field>
-                      <button 
-                        mat-icon-button 
-                        color="warn"
-                        type="button" 
-                        (click)="removeQueryParam(i, k)"
-                        matTooltip="Remove Parameter">
-                        <mat-icon>delete</mat-icon>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </mat-expansion-panel>
+                <div [formGroup]="$any(step)" class="step-form">
+                  <div class="step-basic-fields">
+                    <mat-form-field appearance="outline">
+                      <mat-label>Step Name</mat-label>
+                      <input matInput formControlName="name" placeholder="e.g. Get User Data">
+                      <mat-error *ngIf="step.get('name')?.hasError('required')">
+                        Step name is required
+                      </mat-error>
+                    </mat-form-field>
 
-              <!-- Request Body Section -->
-              <mat-expansion-panel class="subsection" *ngIf="step.get('httpMethod')?.value === 'POST' || step.get('httpMethod')?.value === 'PUT' || step.get('httpMethod')?.value === 'PATCH'">
-                <mat-expansion-panel-header>
-                  <mat-panel-title>
-                    <mat-icon>code</mat-icon>
-                    Request Body
-                  </mat-panel-title>
-                  <mat-panel-description>
-                    JSON request body
-                  </mat-panel-description>
-                </mat-expansion-panel-header>
-                
-                <div class="expansion-content">
-                  <mat-form-field appearance="outline" class="full-width">
-                    <mat-label>JSON Body</mat-label>
-                    <textarea 
-                      matInput 
-                      formControlName="body" 
-                      placeholder='{"key": "value"}'
-                      rows="8"
-                      class="json-editor">
-                    </textarea>
-                    <mat-icon matSuffix>data_object</mat-icon>
-                  </mat-form-field>
-                </div>
-              </mat-expansion-panel>
-
-              <!-- Authentication Section -->
-              <mat-expansion-panel class="subsection" formGroupName="authentication">
-                <mat-expansion-panel-header>
-                  <mat-panel-title>
-                    <mat-icon>security</mat-icon>
-                    Authentication
-                  </mat-panel-title>
-                  <mat-panel-description>
-                    Request authentication settings
-                  </mat-panel-description>
-                </mat-expansion-panel-header>
-                
-                <div class="expansion-content">
-                  <div class="form-row">
-                    <mat-form-field appearance="outline" class="full-width">
-                      <mat-label>Authentication Type</mat-label>
-                      <mat-select formControlName="type">
-                        <mat-option *ngFor="let authType of authTypes" [value]="authType">
-                          {{ authType }}
-                        </mat-option>
+                    <mat-form-field appearance="outline">
+                      <mat-label>HTTP Method</mat-label>
+                      <mat-select formControlName="httpMethod">
+                        <mat-option value="GET">GET</mat-option>
+                        <mat-option value="POST">POST</mat-option>
+                        <mat-option value="PUT">PUT</mat-option>
+                        <mat-option value="PATCH">PATCH</mat-option>
+                        <mat-option value="DELETE">DELETE</mat-option>
                       </mat-select>
-                      <mat-icon matSuffix>vpn_key</mat-icon>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline">
+                      <mat-label>URL</mat-label>
+                      <input matInput formControlName="url" placeholder="https://api.example.com/endpoint">
+                      <mat-icon matSuffix>link</mat-icon>
+                      <mat-error *ngIf="step.get('url')?.hasError('required')">
+                        URL is required
+                      </mat-error>
+                      <mat-error *ngIf="step.get('url')?.hasError('pattern')">
+                        Please enter a valid URL
+                      </mat-error>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline">
+                      <mat-label>Description</mat-label>
+                      <textarea matInput formControlName="description" rows="2" 
+                               placeholder="Describe what this step does..."></textarea>
                     </mat-form-field>
                   </div>
 
-                  <div *ngIf="step.get('authentication.type')?.value === 'BEARER_TOKEN'" class="form-row">
-                    <mat-form-field appearance="outline" class="full-width">
-                      <mat-label>Bearer Token</mat-label>
-                      <input matInput type="password" formControlName="token" placeholder="Enter bearer token">
-                      <mat-icon matSuffix>token</mat-icon>
-                    </mat-form-field>
-                  </div>
+                  <!-- Advanced Configuration -->
+                  <mat-expansion-panel class="advanced-config">
+                    <mat-expansion-panel-header>
+                      <mat-panel-title>
+                        <mat-icon>settings</mat-icon>
+                        Advanced Configuration
+                      </mat-panel-title>
+                    </mat-expansion-panel-header>
 
-                  <div *ngIf="step.get('authentication.type')?.value === 'BASIC_AUTH'" class="form-row">
-                    <mat-form-field appearance="outline" class="half-width">
-                      <mat-label>Username</mat-label>
-                      <input matInput formControlName="username" placeholder="Username">
-                      <mat-icon matSuffix>person</mat-icon>
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" class="half-width">
-                      <mat-label>Password</mat-label>
-                      <input matInput type="password" formControlName="password" placeholder="Password">
-                      <mat-icon matSuffix>lock</mat-icon>
-                    </mat-form-field>
-                  </div>
+                    <!-- Headers Section -->
+                    <div class="config-section">
+                      <h4 class="config-title">
+                        <mat-icon>code</mat-icon>
+                        Headers
+                      </h4>
+                      <div formArrayName="headers">
+                        <div *ngFor="let header of getHeadersArray(i).controls; let hi = index" 
+                             [formGroupName]="hi" class="key-value-row">
+                          <mat-form-field appearance="outline" class="key-field">
+                            <mat-label>Header Name</mat-label>
+                            <input matInput formControlName="key" placeholder="e.g. Authorization">
+                          </mat-form-field>
+                          <mat-form-field appearance="outline" class="value-field">
+                            <mat-label>Header Value</mat-label>
+                            <input matInput formControlName="value" placeholder="e.g. Bearer token or dynamic value">
+                            <mat-hint>Use double curly braces to extract data: StepName.dataPath</mat-hint>
+                          </mat-form-field>
+                          <button mat-icon-button color="warn" (click)="removeHeader(i, hi)">
+                            <mat-icon>remove</mat-icon>
+                          </button>
+                        </div>
+                      </div>
+                      <button mat-stroked-button color="primary" (click)="addHeader(i)">
+                        <mat-icon>add</mat-icon>
+                        Add Header
+                      </button>
+                    </div>
 
-                  <div *ngIf="step.get('authentication.type')?.value === 'API_KEY'" class="form-row">
-                    <mat-form-field appearance="outline" class="half-width">
-                      <mat-label>API Key</mat-label>
-                      <input matInput type="password" formControlName="apiKey" placeholder="API Key">
-                      <mat-icon matSuffix>key</mat-icon>
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" class="half-width">
-                      <mat-label>API Key Header</mat-label>
-                      <input matInput formControlName="apiKeyHeader" placeholder="X-API-Key">
-                      <mat-icon matSuffix>code</mat-icon>
-                    </mat-form-field>
-                  </div>
+                    <!-- Query Parameters Section -->
+                    <div class="config-section">
+                      <h4 class="config-title">
+                        <mat-icon>search</mat-icon>
+                        Query Parameters
+                      </h4>
+                      <div formArrayName="queryParams">
+                        <div *ngFor="let param of getQueryParamsArray(i).controls; let pi = index" 
+                             [formGroupName]="pi" class="key-value-row">
+                          <mat-form-field appearance="outline" class="key-field">
+                            <mat-label>Parameter Name</mat-label>
+                            <input matInput formControlName="key" placeholder="e.g. limit">
+                          </mat-form-field>
+                          <mat-form-field appearance="outline" class="value-field">
+                            <mat-label>Parameter Value</mat-label>
+                            <input matInput formControlName="value" placeholder="e.g. 10 or dynamic value">
+                            <mat-hint>Use double curly braces for dynamic values: StepName.dataPath</mat-hint>
+                          </mat-form-field>
+                          <button mat-icon-button color="warn" (click)="removeQueryParam(i, pi)">
+                            <mat-icon>remove</mat-icon>
+                          </button>
+                        </div>
+                      </div>
+                      <button mat-stroked-button color="primary" (click)="addQueryParam(i)">
+                        <mat-icon>add</mat-icon>
+                        Add Parameter
+                      </button>
+                    </div>
+
+                    <!-- Request Body Section -->
+                    <div class="config-section" *ngIf="step.get('httpMethod')?.value !== 'GET'">
+                      <h4 class="config-title">
+                        <mat-icon>data_object</mat-icon>
+                        Request Body
+                      </h4>
+                      <mat-form-field appearance="outline" class="full-width">
+                        <mat-label>JSON Body</mat-label>
+                        <textarea matInput formControlName="body" rows="6" 
+                                 placeholder='{"key": "value", "dynamicField": "use double curly braces"}'
+                                 class="json-editor"></textarea>
+                        <mat-icon matSuffix>code</mat-icon>
+                        <mat-hint>Use double curly braces to extract data from previous steps: StepName.dataPath</mat-hint>
+                      </mat-form-field>
+                    </div>
+
+                    <!-- Authentication Section -->
+                    <div class="config-section">
+                      <h4 class="config-title">
+                        <mat-icon>security</mat-icon>
+                        Authentication
+                      </h4>
+                      <mat-form-field appearance="outline">
+                        <mat-label>Auth Type</mat-label>
+                        <mat-select formControlName="authType">
+                          <mat-option value="None">None</mat-option>
+                          <mat-option value="Bearer">Bearer Token</mat-option>
+                          <mat-option value="Basic">Basic Auth</mat-option>
+                          <mat-option value="API Key">API Key</mat-option>
+                        </mat-select>
+                        <mat-icon matSuffix>vpn_key</mat-icon>
+                      </mat-form-field>
+                    </div>
+
+                    <!-- Data Extraction Helper -->
+                    <div class="config-section" *ngIf="i > 0">
+                      <h4 class="config-title">
+                        <mat-icon>transform</mat-icon>
+                        Available Data Sources
+                      </h4>
+                      <div class="data-sources">
+                        <div class="data-chips">
+                          <mat-chip-set>
+                            <mat-chip *ngFor="let source of getAvailableDataSources(i)" 
+                                     class="data-chip">
+                              {{source}}
+                              <mat-icon matTooltip="Click to use this data source">info</mat-icon>
+                            </mat-chip>
+                          </mat-chip-set>
+                        </div>
+                        <p class="data-hint">
+                          <mat-icon>lightbulb</mat-icon>
+                          Use the format <code>StepName.dataPath</code> with double curly braces in any field above to extract data from previous steps.
+                          <br>
+                          Example: <code>{{ '{' + '{' }}{{getAvailableDataSources(i)[0] || 'Step1'}}.user.id{{ '}' + '}' }}</code>
+                        </p>
+                      </div>
+                    </div>
+                  </mat-expansion-panel>
                 </div>
-              </mat-expansion-panel>
+              </div>
 
-              <!-- Validation Section -->
-              <mat-expansion-panel class="subsection" formGroupName="validation">
-                <mat-expansion-panel-header>
-                  <mat-panel-title>
-                    <mat-icon>check_circle</mat-icon>
-                    Response Validation
-                  </mat-panel-title>
-                  <mat-panel-description>
-                    Expected response validation
-                  </mat-panel-description>
-                </mat-expansion-panel-header>
-                
-                <div class="expansion-content">
-                  <div class="form-row">
-                    <mat-form-field appearance="outline" class="full-width">
-                      <mat-label>Expected Status Codes</mat-label>
-                      <input 
-                        matInput 
-                        formControlName="expectedStatusCodes" 
-                        placeholder="200, 201, 204">
-                      <mat-icon matSuffix>assignment_turned_in</mat-icon>
-                    </mat-form-field>
-                  </div>
-                </div>
-              </mat-expansion-panel>
-
-              <!-- Advanced Settings -->
-              <mat-expansion-panel class="subsection">
-                <mat-expansion-panel-header>
-                  <mat-panel-title>
-                    <mat-icon>settings</mat-icon>
-                    Advanced Settings
-                  </mat-panel-title>
-                  <mat-panel-description>
-                    Timeout and retry configuration
-                  </mat-panel-description>
-                </mat-expansion-panel-header>
-                
-                <div class="expansion-content">
-                  <div class="form-row">
-                    <mat-form-field appearance="outline" class="half-width">
-                      <mat-label>Timeout (ms)</mat-label>
-                      <input 
-                        matInput 
-                        type="number" 
-                        formControlName="timeout" 
-                        min="1000">
-                      <mat-icon matSuffix>timer</mat-icon>
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" class="half-width">
-                      <mat-label>Retry Count</mat-label>
-                      <input 
-                        matInput 
-                        type="number" 
-                        formControlName="retryCount" 
-                        min="0" 
-                        max="5">
-                      <mat-icon matSuffix>refresh</mat-icon>
-                    </mat-form-field>
-                  </div>
-                </div>
-              </mat-expansion-panel>
+              <div *ngIf="stepControls.length > 0" class="add-step">
+                <button mat-stroked-button color="primary" (click)="addStep()">
+                  <mat-icon>add</mat-icon>
+                  Add Another Step
+                </button>
+              </div>
             </mat-card-content>
-          </mat-card>
-        </div>
-      </mat-card-content>
-    </mat-card>
 
-    <!-- Action Buttons -->
-    <mat-card class="actions-card">
-      <mat-card-actions align="end" class="form-actions">
-        <button mat-button type="button" (click)="resetForm()">
-          <mat-icon>refresh</mat-icon>
-          Reset
-        </button>
-        <button mat-button color="accent" type="button" (click)="validateFlow()">
-          <mat-icon>check_circle</mat-icon>
-          Validate Flow
-        </button>
-        <button mat-raised-button color="warn" type="button" (click)="saveDraft()">
-          <mat-icon>save</mat-icon>
-          Save as Draft
-        </button>
-        <button 
-          mat-raised-button 
-          color="primary"
-          type="button" 
-          (click)="saveFlow()"
-          [disabled]="flowForm.invalid || isLoading">
-          <mat-icon>{{ isLoading ? 'hourglass_empty' : 'send' }}</mat-icon>
-          {{ isLoading ? 'Creating...' : 'Create Flow' }}
-        </button>
-      </mat-card-actions>
-    </mat-card>
-  </form>
+            <mat-card-actions>
+              <button mat-button matStepperPrevious>Previous</button>
+              <button mat-button matStepperNext [disabled]="!isStepsValid()">Next</button>
+            </mat-card-actions>
+          </mat-card>
+        </mat-step>
+
+        <!-- Step 3: Review -->
+        <mat-step>
+          <ng-template matStepLabel>Review</ng-template>
+          
+          <mat-card>
+            <mat-card-header>
+              <mat-card-title>Review Your Flow</mat-card-title>
+              <mat-card-subtitle>Verify all details before creating</mat-card-subtitle>
+            </mat-card-header>
+            
+            <mat-card-content>
+              <div class="review-section">
+                <h3>Flow Information</h3>
+                <p><strong>Name:</strong> {{ flowForm.get('name')?.value }}</p>
+                <p><strong>Status:</strong> {{ flowForm.get('status')?.value }}</p>
+                <p><strong>Description:</strong> {{ flowForm.get('description')?.value || 'No description' }}</p>
+                
+                <h3>API Steps ({{ stepControls.length }})</h3>
+                <div *ngFor="let step of stepControls.controls; let i = index" class="step-preview">
+                  <p><strong>{{ i + 1 }}. {{ step.get('name')?.value }}</strong></p>
+                  <p>{{ step.get('httpMethod')?.value }} {{ step.get('url')?.value }}</p>
+                </div>
+              </div>
+            </mat-card-content>
+
+            <mat-card-actions>
+              <button mat-button matStepperPrevious>Previous</button>
+              <button mat-raised-button color="primary" (click)="onSubmit()" [disabled]="!flowForm.valid">
+                {{ isEditing ? 'Update Flow' : 'Create Flow' }}
+              </button>
+            </mat-card-actions>
+          </mat-card>
+        </mat-step>
+
+      </mat-stepper>
+    </form>
+  </div>
 </div>

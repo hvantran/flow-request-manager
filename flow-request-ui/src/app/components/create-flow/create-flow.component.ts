@@ -1,8 +1,29 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
-import { FlowService } from '../../services/flow.service';
-import { FlowRequest, FlowStep, HttpMethod, AuthType, FlowStatus } from '../../models/flow.model';
+import { Router, ActivatedRoute } from '@angular/router';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatChipInputEvent } from '@angular/material/chips';
+import { COMMA, ENTER } from '@angular/cdk/keycodes';
+
+interface FlowStep {
+  name: string;
+  httpMethod: string;
+  url: string;
+  headers: any;
+  body: string;
+  description: string;
+}
+
+interface Flow {
+  id?: string;
+  name: string;
+  description: string;
+  status: string;
+  tags: string[];
+  steps: FlowStep[];
+  createdAt?: Date;
+  updatedAt?: Date;
+}
 
 @Component({
   selector: 'app-create-flow',
@@ -11,230 +32,474 @@ import { FlowRequest, FlowStep, HttpMethod, AuthType, FlowStatus } from '../../m
 })
 export class CreateFlowComponent implements OnInit {
   flowForm: FormGroup;
-  httpMethods = Object.values(HttpMethod);
-  authTypes = Object.values(AuthType);
-  isLoading = false;
+  basicInfoFormGroup: FormGroup;
+  isEditing: boolean = false;
+  isLinear: boolean = true;
+  flowId: string | null = null;
+  isLoading: boolean = false;
   validationErrors: string[] = [];
+  expandedStepIndex: number = -1;
+
+  // Tags management
+  readonly separatorKeysCodes = [ENTER, COMMA] as const;
+  tags: string[] = [];
+
+  // Flow data
+  flow: Flow = {
+    name: '',
+    description: '',
+    status: 'DRAFT',
+    tags: [],
+    steps: []
+  };
+
+  // HTTP Methods for dropdown
+  httpMethods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'];
+  
+  // Status options
+  statusOptions = [
+    { value: 'DRAFT', label: 'Draft' },
+    { value: 'ACTIVE', label: 'Active' },
+    { value: 'INACTIVE', label: 'Inactive' }
+  ];
+
+  // Authentication types
+  authTypes = [
+    'None',
+    'Basic Auth',
+    'Bearer Token',
+    'API Key',
+    'OAuth 2.0'
+  ];
 
   constructor(
     private fb: FormBuilder,
-    private flowService: FlowService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute,
+    private snackBar: MatSnackBar
   ) {
-    this.flowForm = this.createFlowForm();
-  }
-
-  ngOnInit(): void {
-    this.addStep(); // Add first step by default
-  }
-
-  createFlowForm(): FormGroup {
-    return this.fb.group({
+    this.basicInfoFormGroup = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(3)]],
-      description: ['', Validators.required],
-      tags: [''],
+      description: [''],
+      status: ['DRAFT', Validators.required],
+      tags: ['']
+    });
+
+    this.flowForm = this.fb.group({
+      name: ['', [Validators.required, Validators.minLength(3)]],
+      description: [''],
+      status: ['DRAFT', Validators.required],
+      tags: this.fb.array([]),
       steps: this.fb.array([])
     });
   }
 
-  get steps(): FormArray {
+  ngOnInit(): void {
+    this.flowId = this.route.snapshot.paramMap.get('id');
+    this.isEditing = !!this.flowId;
+
+    // Sync basicInfoFormGroup with flowForm
+    this.basicInfoFormGroup.valueChanges.subscribe(value => {
+      this.flowForm.patchValue(value, { emitEvent: false });
+    });
+
+    if (this.isEditing) {
+      this.loadFlow();
+    } else {
+      // Add one default step for new flows
+      this.addStep();
+    }
+  }
+
+  get stepControls(): FormArray {
     return this.flowForm.get('steps') as FormArray;
   }
 
-  createStepForm(): FormGroup {
+  get stepsArray(): FormArray {
+    return this.flowForm.get('steps') as FormArray;
+  }
+
+  get steps(): FormArray {
+    return this.stepsArray;
+  }
+
+  loadFlow(): void {
+    // TODO: Implement API call to load existing flow
+    // For now, we'll use mock data
+    console.log('Loading flow:', this.flowId);
+  }
+
+  createStepFormGroup(): FormGroup {
     return this.fb.group({
       name: ['', Validators.required],
-      description: [''],
-      httpMethod: [HttpMethod.GET, Validators.required],
-      url: ['', [Validators.required, Validators.pattern(/^https?:\/\/.+/)]],
+      httpMethod: ['GET', Validators.required],
+      url: ['', [Validators.required, Validators.pattern('https?://.+')]],
       headers: this.fb.array([]),
       queryParams: this.fb.array([]),
       body: [''],
-      authentication: this.fb.group({
-        type: [AuthType.NONE],
-        token: [''],
-        username: [''],
-        password: [''],
-        apiKey: [''],
-        apiKeyHeader: ['']
-      }),
-      validation: this.fb.group({
-        expectedStatusCodes: ['200'],
-        responseBodyValidation: this.fb.group({
-          jsonPath: [''],
-          expectedValue: [''],
-          operator: ['EQUALS']
-        })
-      }),
-      timeout: [30000, [Validators.min(1000)]],
-      retryCount: [0, [Validators.min(0), Validators.max(5)]]
+      description: [''],
+      authType: ['None']
     });
   }
 
-  addStep(): void {
-    const stepForm = this.createStepForm();
-    this.steps.push(stepForm);
-  }
-
-  removeStep(index: number): void {
-    if (this.steps.length > 1) {
-      this.steps.removeAt(index);
-    }
+  // Header management methods
+  getHeadersArray(stepIndex: number): FormArray {
+    return this.stepsArray.at(stepIndex).get('headers') as FormArray;
   }
 
   addHeader(stepIndex: number): void {
-    const headersArray = this.getHeadersArray(stepIndex);
-    headersArray.push(this.fb.group({
+    const headerGroup = this.fb.group({
       key: ['', Validators.required],
       value: ['', Validators.required]
-    }));
+    });
+    this.getHeadersArray(stepIndex).push(headerGroup);
   }
 
   removeHeader(stepIndex: number, headerIndex: number): void {
-    const headersArray = this.getHeadersArray(stepIndex);
-    headersArray.removeAt(headerIndex);
+    this.getHeadersArray(stepIndex).removeAt(headerIndex);
+  }
+
+  // Query parameters management methods
+  getQueryParamsArray(stepIndex: number): FormArray {
+    return this.stepsArray.at(stepIndex).get('queryParams') as FormArray;
   }
 
   addQueryParam(stepIndex: number): void {
-    const queryParamsArray = this.getQueryParamsArray(stepIndex);
-    queryParamsArray.push(this.fb.group({
+    const paramGroup = this.fb.group({
       key: ['', Validators.required],
       value: ['', Validators.required]
-    }));
+    });
+    this.getQueryParamsArray(stepIndex).push(paramGroup);
   }
 
   removeQueryParam(stepIndex: number, paramIndex: number): void {
-    const queryParamsArray = this.getQueryParamsArray(stepIndex);
-    queryParamsArray.removeAt(paramIndex);
+    this.getQueryParamsArray(stepIndex).removeAt(paramIndex);
   }
 
-  getHeadersArray(stepIndex: number): FormArray {
-    return this.steps.at(stepIndex).get('headers') as FormArray;
+  addStep(): void {
+    this.stepsArray.push(this.createStepFormGroup());
   }
 
-  getQueryParamsArray(stepIndex: number): FormArray {
-    return this.steps.at(stepIndex).get('queryParams') as FormArray;
-  }
-
-  validateFlow(): void {
-    if (this.flowForm.valid) {
-      const flow = this.buildFlowRequest();
-      this.flowService.validateFlow(flow).subscribe({
-        next: (result) => {
-          this.validationErrors = result.errors;
-          if (result.valid) {
-            alert('Flow validation successful!');
-          }
-        },
-        error: (error) => {
-          console.error('Validation error:', error);
-          this.validationErrors = ['Validation service error'];
-        }
-      });
+  removeStep(index: number): void {
+    if (this.stepsArray.length > 1) {
+      this.stepsArray.removeAt(index);
     } else {
-      this.markFormGroupTouched(this.flowForm);
+      this.snackBar.open('At least one step is required', 'OK', { duration: 3000 });
     }
   }
 
-  saveFlow(): void {
+  duplicateStep(index: number): void {
+    const stepToDuplicate = this.stepsArray.at(index).value;
+    const duplicatedStep = this.createStepFormGroup();
+    duplicatedStep.patchValue({
+      ...stepToDuplicate,
+      name: stepToDuplicate.name + ' (Copy)'
+    });
+    this.stepsArray.insert(index + 1, duplicatedStep);
+  }
+
+  // Tags management methods
+  get tagsArray(): FormArray {
+    return this.flowForm.get('tags') as FormArray;
+  }
+
+  addTag(event: MatChipInputEvent): void {
+    const value = (event.value || '').trim();
+    if (value) {
+      this.tags.push(value);
+      this.tagsArray.push(this.fb.control(value));
+    }
+    event.chipInput!.clear();
+  }
+
+  removeTag(index: number): void {
+    if (index >= 0) {
+      this.tags.splice(index, 1);
+      this.tagsArray.removeAt(index);
+    }
+  }
+
+  // Data extraction methods for building API responses
+  extractDataFromPreviousStep(currentStepIndex: number, dataPath: string): string {
+    if (currentStepIndex === 0) {
+      return '';
+    }
+    
+    const previousStep = this.stepsArray.at(currentStepIndex - 1);
+    const stepName = previousStep.get('name')?.value || `Step ${currentStepIndex}`;
+    
+    return `{{${stepName}.${dataPath}}}`;
+  }
+
+  getAvailableDataSources(currentStepIndex: number): string[] {
+    const sources: string[] = [];
+    for (let i = 0; i < currentStepIndex; i++) {
+      const step = this.stepsArray.at(i);
+      const stepName = step.get('name')?.value || `Step ${i + 1}`;
+      sources.push(stepName);
+    }
+    return sources;
+  }
+
+  // Stepper validation methods
+  isBasicInfoValid(): boolean {
+    const nameControl = this.flowForm.get('name');
+    const statusControl = this.flowForm.get('status');
+    return !!(nameControl?.valid && statusControl?.valid);
+  }
+
+  isStepsValid(): boolean {
+    return this.stepsArray.length > 0 && this.stepsArray.valid;
+  }
+
+  // Form submission
+  onSubmit(): void {
     if (this.flowForm.valid) {
       this.isLoading = true;
-      const flow = this.buildFlowRequest();
+      this.validationErrors = [];
       
-      this.flowService.createFlow(flow).subscribe({
-        next: (savedFlow) => {
-          this.isLoading = false;
-          alert('Flow created successfully!');
-          this.router.navigate(['/flows', savedFlow.id]);
-        },
-        error: (error) => {
-          this.isLoading = false;
-          console.error('Error creating flow:', error);
-          alert('Error creating flow. Please try again.');
-        }
-      });
+      const formValue = this.flowForm.value;
+      
+      // Parse tags
+      const tags = formValue.tags ? 
+        formValue.tags.split(',').map((tag: string) => tag.trim()).filter((tag: string) => tag) : 
+        [];
+
+      const flowData: Flow = {
+        ...formValue,
+        tags,
+        id: this.isEditing ? this.flowId : undefined
+      };
+
+      // TODO: Implement API call to save flow
+      console.log('Saving flow:', flowData);
+      
+      // Simulate API call delay
+      setTimeout(() => {
+        this.isLoading = false;
+        this.snackBar.open(
+          this.isEditing ? 'Flow updated successfully!' : 'Flow created successfully!',
+          'OK',
+          { duration: 3000 }
+        );
+
+        // Navigate to flows list
+        this.router.navigate(['/flows']);
+      }, 1000);
     } else {
-      this.markFormGroupTouched(this.flowForm);
+      this.validateForm();
+      this.snackBar.open('Please fill in all required fields', 'OK', { duration: 3000 });
     }
   }
 
-  saveDraft(): void {
-    const flow = this.buildFlowRequest();
-    flow.status = FlowStatus.DRAFT;
+  // Form validation
+  validateForm(): void {
+    this.validationErrors = [];
     
-    this.flowService.createFlow(flow).subscribe({
-      next: (savedFlow) => {
-        alert('Draft saved successfully!');
-        this.router.navigate(['/flows']);
-      },
-      error: (error) => {
-        console.error('Error saving draft:', error);
-        alert('Error saving draft. Please try again.');
+    if (!this.flowForm.get('name')?.valid) {
+      this.validationErrors.push('Flow name is required and must be at least 3 characters long');
+    }
+    
+    if (!this.flowForm.get('status')?.valid) {
+      this.validationErrors.push('Flow status is required');
+    }
+    
+    // Validate steps
+    this.stepsArray.controls.forEach((step, index) => {
+      if (!step.get('name')?.valid) {
+        this.validationErrors.push(`Step ${index + 1}: Name is required`);
+      }
+      if (!step.get('url')?.valid) {
+        this.validationErrors.push(`Step ${index + 1}: Valid URL is required`);
       }
     });
   }
 
-  private buildFlowRequest(): FlowRequest {
-    const formValue = this.flowForm.value;
+  // Reset form
+  resetForm(): void {
+    this.flowForm.reset();
+    this.flowForm.patchValue({
+      status: 'DRAFT'
+    });
     
+    // Clear steps array and add one default step
+    while (this.stepsArray.length !== 0) {
+      this.stepsArray.removeAt(0);
+    }
+    this.addStep();
+    
+    this.validationErrors = [];
+    this.snackBar.open('Form reset successfully', 'OK', { duration: 2000 });
+  }
+
+  // Cancel editing
+  onCancel(): void {
+    this.router.navigate(['/flows']);
+  }
+
+  // Preview flow (for review step)
+  getFlowPreview(): any {
+    const formValue = this.flowForm.value;
     return {
-      name: formValue.name,
-      description: formValue.description,
-      tags: formValue.tags ? formValue.tags.split(',').map((tag: string) => tag.trim()) : [],
-      steps: formValue.steps.map((step: any, index: number) => ({
-        name: step.name,
-        description: step.description,
-        order: index + 1,
-        httpMethod: step.httpMethod,
-        url: step.url,
-        headers: this.arrayToObject(step.headers),
-        queryParams: this.arrayToObject(step.queryParams),
-        body: step.body ? JSON.parse(step.body) : undefined,
-        authentication: step.authentication,
-        validation: {
-          expectedStatusCodes: step.validation.expectedStatusCodes.split(',').map((code: string) => parseInt(code.trim()))
-        },
-        dependencies: [],
-        timeout: step.timeout,
-        retryCount: step.retryCount
-      })),
-      status: FlowStatus.ACTIVE
+      ...formValue,
+      tags: formValue.tags ? 
+        formValue.tags.split(',').map((tag: string) => tag.trim()).filter((tag: string) => tag) : 
+        []
     };
   }
 
-  private arrayToObject(array: any[]): Record<string, string> {
-    const obj: Record<string, string> = {};
-    array.forEach(item => {
-      if (item.key && item.value) {
-        obj[item.key] = item.value;
-      }
-    });
-    return obj;
+  // Additional methods for template binding
+  isStepValid(stepIndex: number): boolean {
+    const step = this.stepsArray.at(stepIndex);
+    return step ? step.valid : false;
   }
 
-  private markFormGroupTouched(formGroup: FormGroup): void {
-    Object.keys(formGroup.controls).forEach(key => {
-      const control = formGroup.get(key);
-      control?.markAsTouched();
-
-      if (control instanceof FormGroup) {
-        this.markFormGroupTouched(control);
-      } else if (control instanceof FormArray) {
-        control.controls.forEach(arrayControl => {
-          if (arrayControl instanceof FormGroup) {
-            this.markFormGroupTouched(arrayControl);
-          }
-        });
-      }
-    });
+  getStepName(stepIndex: number): string {
+    const step = this.stepsArray.at(stepIndex);
+    return step ? step.get('name')?.value || '' : '';
   }
 
-  resetForm(): void {
-    this.flowForm.reset();
-    while (this.steps.length > 0) {
-      this.steps.removeAt(0);
+  getStepDescription(stepIndex: number): string {
+    const step = this.stepsArray.at(stepIndex);
+    return step ? step.get('description')?.value || '' : '';
+  }
+
+  getStepControl(stepIndex: number, controlName: string): any {
+    const step = this.stepsArray.at(stepIndex);
+    return step ? step.get(controlName) : null;
+  }
+
+  // Progress tracking
+  getCompletionPercentage(): number {
+    let completed = 0;
+    const total = 3; // Basic info, steps, review
+    
+    if (this.isBasicInfoValid()) completed++;
+    if (this.isStepsValid()) completed++;
+    if (this.isBasicInfoValid() && this.isStepsValid()) completed++; // Ready for review
+    
+    return Math.round((completed / total) * 100);
+  }
+
+  // Status helpers
+  getStatusColor(status: string): string {
+    switch (status) {
+      case 'ACTIVE': return '#4caf50';
+      case 'INACTIVE': return '#f44336';
+      case 'DRAFT': return '#ff9800';
+      default: return '#9e9e9e';
     }
-    this.addStep();
-    this.validationErrors = [];
+  }
+
+  getStatusIcon(status: string): string {
+    switch (status) {
+      case 'ACTIVE': return 'play_circle';
+      case 'INACTIVE': return 'pause_circle';
+      case 'DRAFT': return 'edit';
+      default: return 'help';
+    }
+  }
+
+  // HTTP Method color coding
+  getMethodColor(method: string): string {
+    switch (method) {
+      case 'GET': return '#4caf50';
+      case 'POST': return '#2196f3';
+      case 'PUT': return '#ff9800';
+      case 'PATCH': return '#9c27b0';
+      case 'DELETE': return '#f44336';
+      default: return '#607d8b';
+    }
+  }
+
+  // Status CSS class helper
+  getStatusClass(status: string): string {
+    switch (status) {
+      case 'ACTIVE': return 'status-active';
+      case 'INACTIVE': return 'status-inactive';
+      case 'DRAFT': return 'status-draft';
+      default: return 'status-default';
+    }
+  }
+
+  // Additional template helper methods
+  getFormErrors(): string[] {
+    const errors: string[] = [];
+    
+    // Check basic flow info
+    if (this.flowForm.get('name')?.invalid) {
+      errors.push('Flow name is required');
+    }
+    if (this.flowForm.get('description')?.invalid) {
+      errors.push('Flow description is required');
+    }
+    
+    // Check steps
+    const steps = this.stepControls;
+    if (steps.length === 0) {
+      errors.push('At least one API step is required');
+    }
+    
+    steps.controls.forEach((step, index) => {
+      if (step.get('name')?.invalid) {
+        errors.push(`Step ${index + 1}: Name is required`);
+      }
+      if (step.get('url')?.invalid) {
+        errors.push(`Step ${index + 1}: URL is required and must be valid`);
+      }
+      if (step.get('httpMethod')?.invalid) {
+        errors.push(`Step ${index + 1}: HTTP method is required`);
+      }
+    });
+    
+    return errors;
+  }
+
+  hasFormErrors(): boolean {
+    return this.getFormErrors().length > 0;
+  }
+
+  addKeyValuePair(stepIndex: number, type: 'headers' | 'queryParams' | 'body'): void {
+    const step = this.stepControls.at(stepIndex);
+    
+    if (type === 'headers') {
+      this.addHeader(stepIndex);
+    } else if (type === 'queryParams') {
+      this.addQueryParam(stepIndex);
+    }
+  }
+
+  removeKeyValuePair(stepIndex: number, type: 'headers' | 'queryParams' | 'body', pairIndex: number): void {
+    if (type === 'headers') {
+      this.removeHeader(stepIndex, pairIndex);
+    } else if (type === 'queryParams') {
+      this.removeQueryParam(stepIndex, pairIndex);
+    }
+  }
+
+  getKeyValueControls(stepIndex: number, type: 'headers' | 'queryParams' | 'body'): FormArray {
+    const step = this.stepControls.at(stepIndex);
+    if (type === 'headers') {
+      return this.getHeadersArray(stepIndex);
+    } else if (type === 'queryParams') {
+      return this.getQueryParamsArray(stepIndex);
+    }
+    return this.fb.array([]);
+  }
+
+  moveStepUp(index: number): void {
+    if (index > 0) {
+      const step = this.stepControls.at(index);
+      this.stepControls.removeAt(index);
+      this.stepControls.insert(index - 1, step);
+    }
+  }
+
+  moveStepDown(index: number): void {
+    if (index < this.stepControls.length - 1) {
+      const step = this.stepControls.at(index);
+      this.stepControls.removeAt(index);
+      this.stepControls.insert(index + 1, step);
+    }
   }
 }

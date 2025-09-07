@@ -1,0 +1,169 @@
+<!-- Clean Create Flow Interface -->
+<div class="create-flow-container">
+  <div class="header-section">
+    <h1>{{ isEditing ? 'Edit Flow' : 'Create New Flow' }}</h1>
+    <p>Build and configure your API workflow step by step</p>
+  </div>
+
+  <div class="main-content">
+    <form [formGroup]="flowForm" (ngSubmit)="onSubmit()">
+      <mat-stepper orientation="horizontal" [linear]="false">
+        
+        <!-- Step 1: Basic Information -->
+        <mat-step [completed]="isBasicInfoValid()">
+          <ng-template matStepLabel>Basic Info</ng-template>
+          
+          <mat-card>
+            <mat-card-header>
+              <mat-card-title>Flow Information</mat-card-title>
+              <mat-card-subtitle>Provide basic details about your API flow</mat-card-subtitle>
+            </mat-card-header>
+            
+            <mat-card-content>
+              <div class="form-grid">
+                <mat-form-field appearance="outline">
+                  <mat-label>Flow Name</mat-label>
+                  <input matInput formControlName="name" placeholder="Enter a descriptive name">
+                  <mat-error *ngIf="flowForm.get('name')?.hasError('required')">
+                    Name is required
+                  </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+                  <mat-label>Status</mat-label>
+                  <mat-select formControlName="status">
+                    <mat-option value="DRAFT">Draft</mat-option>
+                    <mat-option value="ACTIVE">Active</mat-option>
+                    <mat-option value="INACTIVE">Inactive</mat-option>
+                  </mat-select>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+                  <mat-label>Description</mat-label>
+                  <textarea matInput formControlName="description" rows="3"></textarea>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+                  <mat-label>Tags</mat-label>
+                  <input matInput formControlName="tags" placeholder="Separate with commas">
+                </mat-form-field>
+              </div>
+            </mat-card-content>
+
+            <mat-card-actions>
+              <button mat-raised-button color="primary" matStepperNext [disabled]="!isBasicInfoValid()">
+                Next
+              </button>
+            </mat-card-actions>
+          </mat-card>
+        </mat-step>
+
+        <!-- Step 2: API Steps -->
+        <mat-step [completed]="isStepsValid()">
+          <ng-template matStepLabel>API Steps ({{ stepControls.length }})</ng-template>
+          
+          <mat-card>
+            <mat-card-header>
+              <mat-card-title>API Configuration</mat-card-title>
+              <mat-card-subtitle>Define your API endpoints</mat-card-subtitle>
+            </mat-card-header>
+            
+            <mat-card-content>
+              <div *ngIf="stepControls.length === 0" class="empty-state">
+                <p>No API steps yet. Add your first endpoint!</p>
+                <button mat-fab color="primary" (click)="addStep()">
+                  <mat-icon>add</mat-icon>
+                </button>
+              </div>
+
+              <div *ngFor="let step of stepControls.controls; let i = index" class="step-card">
+                <div class="step-header">
+                  <h4>Step {{ i + 1 }}: {{ getStepName(i) || 'Unnamed Step' }}</h4>
+                  <div class="step-actions">
+                    <button mat-icon-button (click)="removeStep(i)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </div>
+                </div>
+
+                <div [formGroup]="step" class="step-form">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Step Name</mat-label>
+                    <input matInput formControlName="name">
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>HTTP Method</mat-label>
+                    <mat-select formControlName="httpMethod">
+                      <mat-option value="GET">GET</mat-option>
+                      <mat-option value="POST">POST</mat-option>
+                      <mat-option value="PUT">PUT</mat-option>
+                      <mat-option value="DELETE">DELETE</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>URL</mat-label>
+                    <input matInput formControlName="url" placeholder="https://api.example.com/endpoint">
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Description</mat-label>
+                    <textarea matInput formControlName="description" rows="2"></textarea>
+                  </mat-form-field>
+                </div>
+              </div>
+
+              <div *ngIf="stepControls.length > 0" class="add-step">
+                <button mat-stroked-button color="primary" (click)="addStep()">
+                  <mat-icon>add</mat-icon>
+                  Add Another Step
+                </button>
+              </div>
+            </mat-card-content>
+
+            <mat-card-actions>
+              <button mat-button matStepperPrevious>Previous</button>
+              <button mat-button matStepperNext [disabled]="!isStepsValid()">Next</button>
+            </mat-card-actions>
+          </mat-card>
+        </mat-step>
+
+        <!-- Step 3: Review -->
+        <mat-step>
+          <ng-template matStepLabel>Review</ng-template>
+          
+          <mat-card>
+            <mat-card-header>
+              <mat-card-title>Review Your Flow</mat-card-title>
+              <mat-card-subtitle>Verify all details before creating</mat-card-subtitle>
+            </mat-card-header>
+            
+            <mat-card-content>
+              <div class="review-section">
+                <h3>Flow Information</h3>
+                <p><strong>Name:</strong> {{ flowForm.get('name')?.value }}</p>
+                <p><strong>Status:</strong> {{ flowForm.get('status')?.value }}</p>
+                <p><strong>Description:</strong> {{ flowForm.get('description')?.value || 'No description' }}</p>
+                
+                <h3>API Steps ({{ stepControls.length }})</h3>
+                <div *ngFor="let step of stepControls.controls; let i = index" class="step-preview">
+                  <p><strong>{{ i + 1 }}. {{ step.get('name')?.value }}</strong></p>
+                  <p>{{ step.get('httpMethod')?.value }} {{ step.get('url')?.value }}</p>
+                </div>
+              </div>
+            </mat-card-content>
+
+            <mat-card-actions>
+              <button mat-button matStepperPrevious>Previous</button>
+              <button mat-raised-button color="primary" (click)="onSubmit()" [disabled]="!flowForm.valid">
+                {{ isEditing ? 'Update Flow' : 'Create Flow' }}
+              </button>
+            </mat-card-actions>
+          </mat-card>
+        </mat-step>
+
+      </mat-stepper>
+    </form>
+  </div>
+</div>
